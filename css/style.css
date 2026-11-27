@@ -178,7 +178,16 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .tblwrap{overflow-x:auto}
 #pantryTbl{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}
 #pantryTbl th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
-#pantryTbl td{padding:6px 8px;border-bottom:1px solid var(--line)}
+#pantryTbl td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+#pantryTbl td.ingcell{min-width:240px}
+.sups{display:flex;flex-wrap:wrap;gap:3px;margin:4px 0 0 17px}
+.supchip{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:1px 7px 1px 5px;border-radius:999px;color:var(--muted);background:rgba(232,238,234,.04)}
+.supchip:hover{color:var(--ink);border-color:var(--copper)}
+.supchip .dot{width:7px;height:7px}
+.supchip b{font-size:10px;padding:0 4px;border-radius:3px}
+.supchip span{font-variant-numeric:tabular-nums;color:var(--ink)}
+.supchip.out{opacity:.5;text-decoration:line-through}
+.supchip.out b{background:transparent;color:var(--muted)}
 #pantryTbl tr.off td{opacity:.45}
 .plus{color:var(--good);font-size:11px}
 .short{color:var(--bad);font-weight:700}.okk{color:var(--good);font-weight:700}
