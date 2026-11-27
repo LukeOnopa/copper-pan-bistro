@@ -1,0 +1,140 @@
+<title>Copper Pan Bistro</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+
+
+<div id="app">
+  <canvas id="scene" aria-label="Restaurant floor, 3D view"></canvas>
+
+  <header class="topbar glass">
+    <div class="brand"><i></i>Copper Pan Bistro</div>
+    <div class="stats">
+      <div class="stat"><small>Cash</small><b class="num" id="sCash">$0</b></div>
+      <div class="stat"><small>Day</small><b class="num" id="sDay">1</b></div>
+      <div class="stat"><small>Clock</small><b class="num" id="sClock">11:00</b></div>
+      <div class="stat"><small>Rating</small><b class="stars num" id="sRating">★★★</b></div>
+      <div class="stat"><small>Covers today</small><b class="num" id="sCovers">0</b></div>
+    </div>
+    <button id="mktBtn" class="mktbtn">Market</button>
+    <div class="speed" role="group" aria-label="Game speed">
+      <button id="sp0" data-speed="0" title="Pause (Space)">❚❚</button>
+      <button id="sp1" data-speed="1" class="on">1×</button>
+      <button id="sp2" data-speed="2">2×</button>
+      <button id="sp4" data-speed="4">4×</button>
+    </div>
+  </header>
+
+  <nav class="tools glass" aria-label="Build tools">
+    <h3>Build</h3>
+    <button class="tool on" data-tool="look"><span>Look</span><span>drag</span></button>
+    <button class="tool" data-tool="table"><span>Table</span><span>$150</span></button>
+    <button class="tool" data-tool="plant"><span>Fern</span><span>$60</span></button>
+    <button class="tool" data-tool="lantern"><span>Lantern</span><span>$90</span></button>
+    <button class="tool" data-tool="remove"><span>Sell</span><span>50%</span></button>
+    <button id="manageToggle">Manage</button>
+  </nav>
+
+  <aside class="panel glass" id="panel">
+    <div class="tabs" role="tablist">
+      <button data-tab="staff" class="on">Staff</button>
+      <button data-tab="menu">Menu</button>
+      <button data-tab="kitchen">Kitchen</button>
+    </div>
+    <div class="tabbody" id="tab-staff">
+      <div>
+        <div class="row"><h3>Waiters</h3><span class="sub">$90 / day each</span></div>
+        <div class="list" id="waiterList"></div>
+        <div class="row" style="margin-top:6px"><button id="hireW">Hire waiter</button><button id="fireW">Let one go</button></div>
+      </div>
+      <div>
+        <div class="row"><h3>Chefs</h3><span class="sub" id="chefCount"></span></div>
+        <div class="chefs" id="chefList"></div>
+        <button id="hireC" class="cta" style="margin-top:6px">Browse chef candidates</button>
+      </div>
+      <p class="sub">Wages and $120 rent are paid when you close each night. A chef's signature dishes leave the menu when they do.</p>
+    </div>
+    <div class="tabbody" id="tab-menu" hidden>
+      <div class="row"><h3>Ambience</h3><b id="ambience" class="num"></b></div>
+      <div id="dishes" style="display:flex;flex-direction:column;gap:8px"></div>
+      <button id="newDish" class="cta">Create a dish</button>
+      <p class="sub">Each dish's quality comes from how well its ingredients pair. Higher quality makes guests happier. Price above fair value and fewer guests order it, and those who do feel overcharged.</p>
+    </div>
+    <div class="tabbody" id="tab-kitchen" hidden>
+      <div><h3>Tickets on the rail</h3><div class="rail" id="rail"></div></div>
+      <div><h3>Today so far</h3><div class="list" id="today"></div></div>
+    </div>
+  </aside>
+
+  <div class="hint glass" id="hint">Drag to turn the camera, scroll to zoom. Pick a build tool to add tables and decor.</div>
+  <div id="toasts" aria-live="polite"></div>
+
+  <div class="modal" id="modal" hidden>
+    <div class="ledger" role="dialog" aria-labelledby="ledgerTitle">
+      <h2 id="ledgerTitle">Day 1 ledger</h2>
+      <div class="sub" style="color:#6b5f4e" id="ledgerSub"></div>
+      <hr>
+      <div id="ledgerLines"></div>
+      <button id="nextDay">Open day 2</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="market" hidden>
+  <div class="mkt" role="dialog" aria-labelledby="mktTitle">
+    <header class="mkt-h">
+      <div style="min-width:0"><h2 id="mktTitle">Morning market</h2><div class="sub" id="mktSub"></div></div>
+      <div class="seg" role="tablist"><button data-mt="sup" class="on">Suppliers</button><button data-mt="pantry">Pantry &amp; forecast</button></div>
+    </header>
+    <div class="mkt-b" id="mt-sup">
+      <div class="mapwrap">
+        <svg id="map" viewBox="0 12 360 138" preserveAspectRatio="xMidYMid meet" aria-label="World map of suppliers"></svg>
+        <div class="seg mapseg"><button data-view="world" class="on">World</button><button data-view="europe">Nearby</button></div>
+        <div class="legend"><span><i class="dot z-local"></i>Local</span><span><i class="dot z-regional"></i>Regional</span><span><i class="dot z-overseas"></i>Overseas</span></div>
+      </div>
+      <div id="supList"></div>
+      <div id="catalog"></div>
+    </div>
+    <div class="mkt-b pan" id="mt-pantry" hidden>
+      <p class="sub" id="fcNote"></p>
+      <div class="tblwrap"><table id="pantryTbl"></table></div>
+      <p class="sub">Each plate uses one unit of every ingredient in it. When something runs out, dishes that need it are 86'd. Grades A–D raise or lower each plate's quality.</p>
+    </div>
+    <footer class="mkt-f">
+      <div class="cartsum"><div id="cartSum"></div><div id="menuReady"></div></div>
+      <div class="fbtns"><button id="suggest">Fill forecast shortfalls</button><button id="placeOrder">Place order</button><button id="closeMkt">Close</button><button id="openDoors" class="cta">Open doors</button></div>
+    </footer>
+  </div>
+</div>
+
+<div class="modal" id="hire" hidden>
+  <div class="ledger hireboard" role="dialog" aria-labelledby="hireTitle">
+    <div class="row"><h2 id="hireTitle">Chef applicants</h2><button id="closeHire" class="ghost x" aria-label="Close">Close</button></div>
+    <div class="ingl" id="hireSub"></div>
+    <hr>
+    <div id="cands"></div>
+  </div>
+</div>
+
+<div class="modal" id="recipe" hidden>
+  <form class="ledger recipe" id="recipeForm" role="dialog" aria-labelledby="rcTitle">
+    <h2 id="rcTitle">New recipe card</h2>
+    <label class="fld" for="dishName">Dish name</label>
+    <input id="dishName" maxlength="32" placeholder="Name it, or leave blank to auto-name" autocomplete="off">
+    <div class="ln" style="margin-top:10px"><b>Pantry</b><span id="rcCount"></span></div>
+    <div id="pantry"></div>
+    <hr>
+    <div class="qbar"><i id="rcQ"></i></div>
+    <div id="rcStats"></div>
+    <ul id="rcNotes"></ul>
+    <div class="rcbtns"><button type="button" id="cancelDish" class="ghost">Cancel</button><button type="submit" id="addDish">Add to menu</button></div>
+  </form>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>

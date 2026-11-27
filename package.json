@@ -1,0 +1,13 @@
+{
+  "name": "copper-pan-bistro",
+  "private": true,
+  "description": "A small 3D restaurant management sim that runs in the browser.",
+  "scripts": {
+    "playtest": "node tests/playtest.js",
+    "screens": "node tests/screens.js",
+    "balance": "node tests/balance.js"
+  },
+  "devDependencies": {
+    "three": "0.128.0"
+  }
+}

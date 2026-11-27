@@ -1,0 +1,41 @@
+// Scripted scenarios. Prints a JSON report; exits 1 if any check fails or the page logs errors.
+const { launch, openGame, playDay, nextDay } = require('./harness');
+
+(async () => {
+  const browser = await launch();
+  const { page, errors } = await openGame(browser);
+  const checks = [];
+  const check = (name, ok, detail) => checks.push({ name, ok: !!ok, detail });
+
+  check('opens in prep with the market showing', await page.isVisible('#market') && await page.evaluate(() => __G.G.phase === 'prep'));
+
+  // Recipe card
+  await page.click('#closeMkt');
+  await page.click('[data-tab=menu]');
+  await page.click('#newDish');
+  for (const id of ['salmon', 'rice', 'lemon']) await page.click(`[data-ing=${id}]`);
+  await page.fill('#dishName', 'Test Salmon Bowl');
+  await page.click('#addDish');
+  check('custom dish added to menu', await page.evaluate(() => __G.DISHES.some(d => d.name === 'Test Salmon Bowl')));
+
+  // Chef hiring
+  await page.click('[data-tab=staff]');
+  await page.click('#hireC');
+  const before = await page.evaluate(() => __G.chefs.length);
+  await page.click('[data-hire="0"]');
+  await page.click('#closeHire');
+  check('hired a line cook', await page.evaluate(n => __G.chefs.length === n + 1, before));
+
+  // Full day
+  await page.click('#mktBtn');
+  const day1 = await playDay(page);
+  check('day 1 reached the ledger', await page.isVisible('#modal'), day1.ledger.join(' | '));
+  check('guests were served', day1.stats.covers > 0, `covers=${day1.stats.covers}`);
+  await nextDay(page);
+  check('day 2 opens in prep', await page.evaluate(() => __G.G.phase === 'prep' && __G.G.day === 2));
+
+  const report = { ok: checks.every(c => c.ok) && errors.length === 0, checks, day1, errors };
+  console.log(JSON.stringify(report, null, 2));
+  await browser.close();
+  process.exit(report.ok ? 0 : 1);
+})();
