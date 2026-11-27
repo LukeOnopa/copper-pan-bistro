@@ -73,26 +73,31 @@ function rollCandidates(){const onMenu=new Set(DISHES.map(d=>d.name)),used=new S
     const pool=t.recipes.filter(r=>!onMenu.has(r[0])).sort(()=>Math.random()-.5).slice(0,t.n);
     return {tier:t.key,name,wage:t.wage+Math.round((Math.random()*0.2-0.1)*t.wage/5)*5,recipes:pool.map(r=>({name:r[0],ings:r[1],q:Math.min(100,analyze(r[1]).quality+t.bonus)}))};});}
 // ---- pantry, suppliers & forecasting ----
-const ZONES={local:{label:"Local",fee:0,lead:0,note:"Same-day delivery, free"},regional:{label:"Regional",fee:20,lead:0,note:"Same-day delivery, $20 per order"},overseas:{label:"Overseas",fee:45,lead:1,note:"Arrives tomorrow morning, $45 per order"}};
+const ZONES={local:{label:"Local"},regional:{label:"Regional"},overseas:{label:"Overseas"}};
+// Day 1 is a Monday. Suppliers deliver on their own weekdays; lead=1 means next-morning at the earliest.
+const WEEK=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],ALLDAYS=[0,1,2,3,4,5,6];
+const wd=d=>(d-1)%7;
 const HOME_LL=[4.8,45.76];
 const MARKETS=[
- {id:"depot",name:"City Wholesale Depot",ll:[6.9,44.9],zone:"local",mult:0.8,grade:[46,62],qty:[30,60],items:ING.map(i=>i.id),blurb:"Everything in bulk and nothing special. Cheap and always stocked."},
- {id:"farmers",name:"Riverside Farmers' Market",ll:[2.6,47.0],zone:"local",mult:1.15,grade:[72,88],qty:[6,18],items:["tomato","greens","pepper","mushroom","potato","herbs","bread","berries","cheese"],blurb:"Small growers selling what came out of the ground this morning."},
- {id:"breton",name:"Breton Fishermen's Co-op",ll:[-3.5,48],zone:"regional",mult:1.2,grade:[82,95],qty:[8,18],items:["salmon","lemon","cream"],blurb:"Day-boat catch, iced and trucked inland before dawn."},
- {id:"alpine",name:"Alpine Dairy Cooperative",ll:[8.2,46.6],zone:"regional",mult:1.3,grade:[80,94],qty:[10,24],items:["cheese","cream","beef","potato","chicken"],blurb:"Mountain-pasture dairy, beef and free-range poultry."},
- {id:"ligurian",name:"Ligurian Coast Growers",ll:[8.9,44.2],zone:"regional",mult:1.25,grade:[80,93],qty:[10,24],items:["tomato","pepper","lemon","herbs","pasta","greens"],blurb:"Sun-ripened produce and fresh-rolled pasta."},
- {id:"pampas",name:"Pampas Cattle Company",ll:[-60,-34],zone:"overseas",mult:0.9,grade:[86,97],qty:[15,35],items:["beef"],blurb:"Grass-fed beef, shipped chilled overnight."},
- {id:"cascadia",name:"Cascadia Berry & Fish",ll:[-123,46],zone:"overseas",mult:0.95,grade:[85,96],qty:[12,30],items:["berries","salmon"],blurb:"Wild salmon and cane berries from the Pacific coast."},
- {id:"andes",name:"Andes Cacao Collective",ll:[-76,-9],zone:"overseas",mult:1.05,grade:[88,98],qty:[10,25],items:["choc"],blurb:"Single-origin dark chocolate from highland growers."},
- {id:"mekong",name:"Mekong Rice & Spice",ll:[105.5,11],zone:"overseas",mult:0.7,grade:[78,92],qty:[20,45],items:["rice","chili","tofu"],blurb:"Fragrant rice, fresh chilies and hand-pressed tofu."}];
+ {id:"depot",short:"Wholesale Depot",days:ALLDAYS,lead:0,min:0,fee:0,name:"City Wholesale Depot",ll:[6.9,44.9],zone:"local",mult:0.8,grade:[46,62],qty:[30,60],items:ING.map(i=>i.id),blurb:"Everything in bulk and nothing special. Cheap and always stocked."},
+ {id:"farmers",short:"Farmers' Market",days:[0,2,4,5],lead:0,min:25,fee:10,name:"Riverside Farmers' Market",ll:[2.6,47.0],zone:"local",mult:1.15,grade:[72,88],qty:[6,18],items:["tomato","greens","pepper","mushroom","potato","herbs","bread","berries","cheese"],blurb:"Small growers selling what came out of the ground this morning."},
+ {id:"breton",short:"Breton Co-op",days:[1,4],lead:0,min:40,fee:15,name:"Breton Fishermen's Co-op",ll:[-3.5,48],zone:"regional",mult:1.2,grade:[82,95],qty:[8,18],items:["salmon","lemon","cream"],blurb:"Day-boat catch, iced and trucked inland before dawn."},
+ {id:"alpine",short:"Alpine Dairy",days:[0,3],lead:0,min:40,fee:15,name:"Alpine Dairy Cooperative",ll:[8.2,46.6],zone:"regional",mult:1.3,grade:[80,94],qty:[10,24],items:["cheese","cream","beef","potato","chicken"],blurb:"Mountain-pasture dairy, beef and free-range poultry."},
+ {id:"ligurian",short:"Ligurian Growers",days:[2,5],lead:0,min:40,fee:15,name:"Ligurian Coast Growers",ll:[8.9,44.2],zone:"regional",mult:1.25,grade:[80,93],qty:[10,24],items:["tomato","pepper","lemon","herbs","pasta","greens"],blurb:"Sun-ripened produce and fresh-rolled pasta."},
+ {id:"pampas",short:"Pampas Cattle",days:ALLDAYS,lead:1,min:80,fee:45,name:"Pampas Cattle Company",ll:[-60,-34],zone:"overseas",mult:0.9,grade:[86,97],qty:[15,35],items:["beef"],blurb:"Grass-fed beef, shipped chilled overnight."},
+ {id:"cascadia",short:"Cascadia",days:ALLDAYS,lead:1,min:80,fee:45,name:"Cascadia Berry & Fish",ll:[-123,46],zone:"overseas",mult:0.95,grade:[85,96],qty:[12,30],items:["berries","salmon"],blurb:"Wild salmon and cane berries from the Pacific coast."},
+ {id:"andes",short:"Andes Cacao",days:ALLDAYS,lead:1,min:80,fee:45,name:"Andes Cacao Collective",ll:[-76,-9],zone:"overseas",mult:1.05,grade:[88,98],qty:[10,25],items:["choc"],blurb:"Single-origin dark chocolate from highland growers."},
+ {id:"mekong",short:"Mekong Rice",days:ALLDAYS,lead:1,min:80,fee:45,name:"Mekong Rice & Spice",ll:[105.5,11],zone:"overseas",mult:0.7,grade:[78,92],qty:[20,45],items:["rice","chili","tofu"],blurb:"Fragrant rice, fresh chilies and hand-pressed tofu."}];
 const MKBY=Object.fromEntries(MARKETS.map(m=>[m.id,m]));
 const PERISH=new Set(["chicken","beef","salmon","tofu","tomato","mushroom","greens","pepper","cream","berries","bread"]);
 const stock=Object.fromEntries(ING.map(i=>[i.id,{qty:0,grade:0}]));
-let offers={},pending=[],cart={};
+let offers={},pending=[],order={};
+const par=Object.fromEntries(ING.map(i=>[i.id,null])); // null = follow the forecast
+function arrivalDay(m){let d=G.day+m.lead;while(!m.days.includes(wd(d)))d++;return d;}
 const rnd=(a,b)=>a+Math.random()*(b-a);
-function rollMarkets(){offers={};MARKETS.forEach(m=>{offers[m.id]={};m.items.forEach(id=>{offers[m.id][id]={grade:Math.round(rnd(m.grade[0],m.grade[1])),qty:Math.round(rnd(m.qty[0],m.qty[1])),price:Math.round(INGBY[id].cost*m.mult*rnd(0.85,1.15)*20)/20};});});cart={};}
+function rollMarkets(){offers={};MARKETS.forEach(m=>{offers[m.id]={};m.items.forEach(id=>{offers[m.id][id]={grade:Math.round(rnd(m.grade[0],m.grade[1])),qty:Math.round(rnd(m.qty[0],m.qty[1])),price:Math.round(INGBY[id].cost*m.mult*rnd(0.85,1.15)*20)/20};});});order={};}
 function addStock(id,qty,grade){const st=stock[id];st.grade=st.qty+qty?(st.grade*st.qty+grade*qty)/(st.qty+qty):0;st.qty+=qty;}
-function deliverPending(){if(!pending.length)return;const n=pending.reduce((a,x)=>a+x.qty,0);pending.forEach(x=>addStock(x.ing,x.qty,x.grade));pending=[];toast(`Overnight delivery arrived: ${n} units`,"good");}
+function deliverPending(){const due=pending.filter(x=>x.day<=G.day);if(!due.length)return;const n=due.reduce((a,x)=>a+x.qty,0);due.forEach(x=>addStock(x.ing,x.qty,x.grade));pending=pending.filter(x=>x.day>G.day);toast(`Deliveries arrived: ${n} units checked into the pantry`,"good");}
 function dishAvailable(d){return d.ings.every(i=>stock[i].qty>=1);}
 function spoil(){let units=0,value=0;ING.forEach(i=>{const st=stock[i.id];if(!st.qty)return;
   if(PERISH.has(i.id)){const lost=Math.ceil(st.qty*0.35);st.qty-=lost;units+=lost;value+=lost*i.cost;st.grade=Math.max(20,st.grade-8);}else st.grade=Math.max(20,st.grade-2);});return {units,value};}
@@ -106,7 +111,7 @@ const DISHES=[makeDish("Market Greens",["greens","tomato","lemon"]),makeDish("Ro
 
 // ---------- state ----------
 const G={cash:1500, day:1, clock:OPEN, open:false, phase:"prep", history:[], speed:1, tool:"look",
-  ratings:[60,60,60,60], rep:40, dayLuck:1, stats:null};
+  ratings:[60,60,60,60], rep:40, po:1001, dayLuck:1, stats:null};
 function freshStats(){return {revenue:0,tips:0,food:0,covers:0,sat:0,nsat:0,walkouts:0,turned:0,orders:0,soldOut:0,used:{}};}
 G.stats=freshStats();
 const occ=new Array(W*D).fill(null);

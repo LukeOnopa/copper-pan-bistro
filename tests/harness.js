@@ -28,7 +28,7 @@ async function openGame(browser, viewport = { width: 1280, height: 800 }, opts =
 // Shop with the forecast helper, open the doors, and fast-forward to the ledger.
 async function playDay(page) {
   await page.click('#suggest');
-  if (await page.isEnabled('#placeOrder')) await page.click('#placeOrder');
+  if (await page.isEnabled('#placeOrder')) { await page.click('#placeOrder'); await page.click('#poDone'); }
   await page.click('#openDoors');
   for (let i = 0; i < 80; i++) {
     const phase = await page.evaluate(() => { __G.advance(10); return __G.G.phase; });

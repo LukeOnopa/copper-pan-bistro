@@ -33,5 +33,5 @@ function frame(now){const real=Math.min(0.05,(now-last)/1000);last=now;
   updateUI();renderer.render(scene,camera);requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 // Test hook used by tests/*.js: read state and fast-forward the simulation without rendering.
-window.__G={G,customers,waiters,chefs,tables,DISHES,stock,setSpeed,
+window.__G={G,customers,waiters,chefs,tables,DISHES,stock,setSpeed,get order(){return order;},get pending(){return pending;},
   advance(sec){const n=Math.ceil(sec/0.05);for(let i=0;i<n;i++){simT+=0.05;tick(0.05,simT);}updateUI(true);}};

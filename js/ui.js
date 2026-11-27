@@ -16,7 +16,7 @@ function buildDishes(){$("dishes").innerHTML=DISHES.map((d,i)=>`<div class="dish
 $("dishes").addEventListener("click",e=>{const r=e.target.closest("button[data-rm]");if(r){if(DISHES.length<=1)return toast("Keep at least one dish on the menu","bad");const d=DISHES.splice(+r.dataset.rm,1)[0];toast(d.name+" is off the menu");buildDishes();updateUI(true);return;}
   const b=e.target.closest("button[data-dish]");if(!b)return;const d=DISHES[+b.dataset.dish];d.price=Math.max(Math.ceil(d.base*0.5),Math.min(d.base*2,d.price+ +b.dataset.d));updateUI(true);});
 // ---- market ----
-const mk={sel:"depot",view:"world",tab:"sup",prevSpeed:1};
+const mk={sel:"depot",view:"world",tab:"guide",all:false,prevSpeed:1};
 const LAND=[
 [[-168,66],[-140,70],[-95,72],[-80,63],[-60,55],[-53,47],[-70,43],[-76,35],[-81,25],[-90,29],[-97,26],[-97,19],[-87,15],[-83,9],[-79,8],[-92,15],[-105,20],[-112,30],[-118,34],[-124,40],[-124,48],[-135,57],[-150,60],[-165,55]],
 [[-50,60],[-42,60],[-20,70],[-20,80],[-60,82],[-70,76],[-55,68]],
@@ -41,60 +41,97 @@ function renderMap(){const [vx,vy,vw,vh]=VIEWS[mk.view],k=vw/360;
     const right=x>=hx;
     h+=`<g class="pin z-${m.zone}${on?" on":""}" data-mk="${m.id}" tabindex="0" role="button" aria-label="${esc(m.name)}"><title>${esc(m.name)}</title><circle cx="${x}" cy="${y}" r="${(on?4.2:3)*k}" stroke-width="${0.9*k}"/></g>`;
     if(on)lbl=`<text class="lbl" x="${x+(right?6:-6)*k}" y="${y+(y>hy?6:-4)*k}" text-anchor="${right?"start":"end"}" font-size="${5*k}">${esc(m.name)}</text>`;});
-  h+=`<g class="home"><rect x="${hx-2.6*k}" y="${hy-2.6*k}" width="${5.2*k}" height="${5.2*k}" transform="rotate(45 ${hx} ${hy})" stroke-width="${0.8*k}"/><text x="${hx-5*k}" y="${hy-4.5*k}" text-anchor="end" font-size="${4.6*k}">Your bistro</text></g>`+lbl;
+  h+=`<g class="home"><rect x="${hx-2.6*k}" y="${hy-2.6*k}" width="${5.2*k}" height="${5.2*k}" transform="rotate(45 ${hx} ${hy})" stroke-width="${0.8*k}"/><text x="${hx+(sx<hx?5:-5)*k}" y="${hy+(sx<hx?7:-4.5)*k}" text-anchor="${sx<hx?"start":"end"}" font-size="${4.6*k}">Your bistro</text></g>`+lbl;
   $("map").setAttribute("viewBox",`${vx} ${vy} ${vw} ${vh}`);$("map").innerHTML=h;
   document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("on",b.dataset.view===mk.view));}
-const cartKey=(m,i)=>m+":"+i;
-function cartLines(){return Object.entries(cart).filter(([,q])=>q>0).map(([k,q])=>{const [m,i]=k.split(":");return {m,i,q,o:offers[m][i]};});}
-function cartTotals(){const lines=cartLines(),ms=new Set(lines.map(l=>l.m)),sub=lines.reduce((n,l)=>n+l.q*l.o.price,0),fees=[...ms].reduce((n,m)=>n+ZONES[MKBY[m].zone].fee,0);return {lines,sub,fees,total:sub+fees,ms};}
-function incoming(id,sameDayOnly){return cartLines().filter(l=>l.i===id&&(!sameDayOnly||!ZONES[MKBY[l.m].zone].lead)).reduce((n,l)=>n+l.q,0);}
-function arriving(id){return pending.filter(x=>x.ing===id).reduce((n,x)=>n+x.qty,0);}
-function renderSuppliers(){const fc=forecast();
-  $("supList").innerHTML=["local","regional","overseas"].map(z=>`<div class="zone"><div class="zh"><b>${ZONES[z].label}</b><span>${ZONES[z].note}</span></div>${MARKETS.filter(m=>m.zone===z).map(m=>{const n=cartLines().filter(l=>l.m===m.id).reduce((a,l)=>a+l.q,0);
-    return `<button class="sup${m.id===mk.sel?" on":""}" data-mk="${m.id}"><span class="dot z-${z}"></span><span class="sn">${esc(m.name)}</span><span class="sc">${n?n+" in cart":m.items.length+" items"}</span></button>`;}).join("")}</div>`).join("");
-  const m=MKBY[mk.sel],z=ZONES[m.zone];
-  $("catalog").innerHTML=`<div class="cat-h"><span class="dot z-${m.zone}"></span><div><h3 class="cn">${esc(m.name)}</h3><div class="sub">${z.label} · ${z.note}</div><p class="blurb">${esc(m.blurb)}</p></div></div>
-   <div class="crow chd"><span>Ingredient</span><span>Grade</span><span>Stock</span><span>Price</span><span>Order</span></div>
-   ${m.items.map(id=>{const o=offers[m.id][id],ing=INGBY[id],q=cart[cartKey(m.id,id)]||0,need=Math.ceil(fc.need[id]),have=stock[id].qty;
-     return `<div class="crow"><span class="ci"><i style="background:#${ing.color.toString(16).padStart(6,"0")}"></i><span>${ing.name}<small>Pantry ${have}${need?` · need ~${need}`:""}</small></span></span>${gradeChip(o.grade)}<span class="num">${o.qty}</span><span class="num">$${o.price.toFixed(2)}</span>
-       <span class="qs"><button data-q="-5" data-i="${id}" aria-label="Five fewer ${ing.name}">−</button><input class="num" type="number" min="0" max="${o.qty}" value="${q}" data-in="${id}" id="q-${m.id}-${id}" aria-label="${ing.name} quantity"><button data-q="5" data-i="${id}" aria-label="Five more ${ing.name}">+</button></span></div>`;}).join("")}`;
-  renderCart();}
-$("pantryTbl").addEventListener("click",e=>{const b=e.target.closest("[data-goto]");if(!b)return;mk.sel=b.dataset.goto;mk.tab="sup";renderMarket();});
-function renderPantry(){const fc=forecast(),onMenu=new Set(DISHES.flatMap(d=>d.ings));
-  const rows=ING.slice().sort((a,b)=>(onMenu.has(b.id)-onMenu.has(a.id))).map(i=>{const st=stock[i.id],need=Math.ceil(fc.need[i.id]),inc=incoming(i.id,true),arr=arriving(i.id)+incoming(i.id)-inc,
-    y=G.history.length?(G.history[G.history.length-1].used[i.id]||0):"–",short=Math.max(0,need-st.qty-inc);
-    const sups=MARKETS.filter(m=>offers[m.id]&&offers[m.id][i.id]).sort((a,b)=>offers[a.id][i.id].price-offers[b.id][i.id].price).map(m=>{const o=offers[m.id][i.id],out=!o.qty;
-      return `<button class="supchip${out?" out":""}" data-goto="${m.id}" title="${esc(m.name)}: ${out?"sold out today":o.qty+" available, grade "+gradeL(o.grade)+" ("+o.grade+"), $"+o.price.toFixed(2)+" each"}. ${ZONES[m.zone].note}"><span class="dot z-${m.zone}"></span>${esc(m.name)}<b class="g${gradeL(o.grade)}">${gradeL(o.grade)}</b><span>${out?"sold out":"$"+o.price.toFixed(2)}</span></button>`;}).join("");
-    return `<tr class="${onMenu.has(i.id)?"":"off"}"><td class="ingcell"><span class="ci"><i style="background:#${i.color.toString(16).padStart(6,"0")}"></i>${i.name}</span><div class="sups">${sups}</div></td><td>${gradeChip(st.qty?st.grade:0)}</td><td class="num">${st.qty}${inc?` <span class="plus">+${inc}</span>`:""}</td><td class="num">${arr||"–"}</td><td class="num">${y}</td><td class="num">${onMenu.has(i.id)?need:"–"}</td><td>${!onMenu.has(i.id)?`<span class="sub">Not on menu</span>`:short?`<span class="short">Short ${short}</span>`:`<span class="okk">Covered</span>`}${PERISH.has(i.id)?` <span class="per" title="Perishable: about a third of leftovers spoil overnight">perishable</span>`:""}</td></tr>`;}).join("");
-  $("pantryTbl").innerHTML=`<thead><tr><th>Ingredient</th><th>Grade</th><th>In pantry</th><th>Arriving tomorrow</th><th>Used yesterday</th><th>Forecast today</th><th>Status</th></tr></thead><tbody>${rows}</tbody>`;
-  $("fcNote").textContent=`Forecast: about ${Math.round(fc.covers)} orders today, ${G.history.length?"based on the last "+Math.min(3,G.history.length)+" day"+(G.history.length>1?"s":""):"a first-day estimate"}, split across your menu by price appeal.`;}
-function renderCart(){const t=cartTotals(),ready=DISHES.filter(d=>d.ings.every(i=>stock[i].qty+incoming(i,true)>=1)).length;
-  $("cartSum").innerHTML=t.lines.length?`<b>${t.lines.reduce((n,l)=>n+l.q,0)} units</b> from ${t.ms.size} supplier${t.ms.size>1?"s":""} · ${money(t.sub)} + ${money(t.fees)} delivery = <b>${money(t.total)}</b>`:`Cart is empty · cash ${money(G.cash)}`;
-  $("menuReady").textContent=`${ready} of ${DISHES.length} dishes stocked`;$("menuReady").className=ready<DISHES.length?"short":"okk";
-  $("placeOrder").disabled=!t.lines.length;$("openDoors").hidden=G.phase!=="prep";$("closeMkt").textContent=G.phase==="prep"?"Close":"Back to service";}
-function renderMarket(){$("mktTitle").textContent=G.phase==="prep"?`Day ${G.day} morning market`:"Market";
-  $("mktSub").textContent=G.phase==="prep"?"Stock the pantry before you open. Prices and stock change daily.":"Same-day suppliers can still deliver during service.";
-  ["sup","pantry"].forEach(t=>{$("mt-"+t).hidden=mk.tab!==t;});document.querySelectorAll("[data-mt]").forEach(b=>b.classList.toggle("on",b.dataset.mt===mk.tab));
-  renderMap();renderSuppliers();renderPantry();}
+// Order guide: one row per ingredient (grouped like a real order guide) with every supplier's offer inline.
+const GROUPS=[["Protein","Proteins"],["Produce","Produce"],["Flavor","Dairy & seasonings"],["Base","Dry goods & bakery"],["Sweet","Pastry & sweets"]];
+const hex=c=>"#"+c.toString(16).padStart(6,"0");
+const whenTxt=d=>d===G.day?"Today":d===G.day+1?"Tomorrow":WEEK[wd(d)];
+const usd=n=>"$"+n.toFixed(2);
+function onOrder(id){return pending.filter(x=>x.ing===id).reduce((n,x)=>n+x.qty,0);}
+function parOf(id,fc){return par[id]!=null?par[id]:Math.ceil(fc.need[id]*1.15);}
+function sugOf(id,fc){return Math.max(0,parOf(id,fc)-stock[id].qty-onOrder(id));}
+function offersFor(id){return MARKETS.filter(m=>offers[m.id][id]).map(m=>({m,o:offers[m.id][id],day:arrivalDay(m)})).sort((a,b)=>a.day-b.day||a.o.price-b.o.price);}
+function termsText(m){return (m.days.length===7?(m.lead?"Ships daily, arrives next morning":"Delivers every day"):"Delivers "+m.days.map(d=>WEEK[d]).join(", "))+" · "+(m.min?`$${m.min} minimum, or a $${m.fee} small-order fee`:"no minimum order");}
+function poGroups(){const g={};Object.entries(order).forEach(([i,l])=>{if(!l||!l.q)return;const m=MKBY[l.m],o=offers[l.m][i];
+    (g[l.m]=g[l.m]||{m,lines:[],sub:0,day:arrivalDay(m)}).lines.push({i,q:l.q,o});g[l.m].sub+=l.q*o.price;});
+  return Object.values(g).map(x=>Object.assign(x,{fee:x.sub<x.m.min?x.m.fee:0}));}
+function guideRow(i,fc,menu,used){const st=stock[i.id],p=parOf(i.id,fc),oo=onOrder(i.id),sg=sugOf(i.id,fc),l=order[i.id],need=Math.ceil(fc.need[i.id]);
+  const offs=offersFor(i.id).map(({m,o,day})=>{const sel=l&&l.m===m.id,out=!o.qty;
+    return `<button class="offer${sel?" on":""}" data-pick="${i.id}" data-m="${m.id}" ${out?"disabled":""} aria-pressed="${!!sel}" title="${esc(m.name)}: ${esc(termsText(m))}"><span class="t"><span class="dot z-${m.zone}"></span>${esc(m.short)}<b class="gr g${gradeL(o.grade)}">${gradeL(o.grade)}</b></span><span class="d">${out?"Sold out today":`${usd(o.price)} · ${whenTxt(day)} · ${o.qty} left`}</span></button>`;}).join("");
+  const qty=l?`<span class="qs"><button data-oq="${i.id}" data-d="-1" aria-label="One less ${i.name}">−</button><input class="num" type="number" min="0" value="${l.q}" data-oqi="${i.id}" aria-label="${i.name} order quantity"><button data-oq="${i.id}" data-d="1" aria-label="One more ${i.name}">+</button></span><span class="lc">${usd(l.q*offers[l.m][i.id].price)}</span>`
+    :`<span class="sub">${sg?"Choose a supplier":"–"}</span>`;
+  return `<div class="og-row${menu?"":" off"}${sg&&!l?" need":""}">
+    <div class="c-name"><span class="ci"><i style="background:${hex(i.color)}"></i><b>${i.name}</b>${PERISH.has(i.id)?` <span class="per" title="Perishable: about a third of leftovers spoil overnight">perishable</span>`:""}</span><small>${menu?`Forecast ~${need} today${used?` · used ${used[i.id]||0} yesterday`:""}`:"Not on your menu"}</small></div>
+    <div data-l="On hand"><b class="num">${st.qty}</b> ${st.qty?gradeChip(st.grade):""}</div>
+    <div data-l="Par"><span class="qs sm"><button data-par="${i.id}" data-d="-1" aria-label="Lower par for ${i.name}">−</button><b class="num">${p}</b><button data-par="${i.id}" data-d="1" aria-label="Raise par for ${i.name}">+</button></span>${par[i.id]!=null?`<button class="link" data-parreset="${i.id}">auto</button>`:`<span class="auto">auto</span>`}</div>
+    <div data-l="On order" class="num">${oo||"–"}</div>
+    <div data-l="Suggested" class="num ${sg?"short":"okk"}">${sg||"✓"}</div>
+    <div class="c-offers"><div class="offers">${offs}</div></div>
+    <div class="c-qty" data-l="Order">${qty}</div></div>`;}
+function renderGuide(){const fc=forecast(),onMenu=new Set(DISHES.flatMap(d=>d.ings)),used=G.history.length?G.history[G.history.length-1].used:null;
+  let h=`<div class="og-head"><span>Item</span><span>On hand</span><span>Par</span><span>On order</span><span>Suggested</span><span>Supplier offers · tap one to order from it</span><span>Order</span></div>`;
+  GROUPS.forEach(([cat,label])=>{const items=ING.filter(i=>i.cat===cat&&(mk.all||onMenu.has(i.id)));if(items.length)h+=`<div class="og-group">${label}</div>`+items.map(i=>guideRow(i,fc,onMenu.has(i.id),used)).join("");});
+  const hid=ING.filter(i=>!onMenu.has(i.id)).length;
+  if(hid)h+=`<button class="og-more" id="ogAll">${mk.all?"Hide items not on your menu":`Show ${hid} more items not on your menu`}</button>`;
+  $("guide").innerHTML=h;
+  $("fcNote").textContent=`Expecting about ${Math.round(fc.covers)} orders today. Par is how much you want on hand after today's deliveries (auto follows the forecast, +15% safety). Suggested = par − on hand − on order.`;
+  renderSummary();}
+function renderSummary(){const gs=poGroups(),sub=gs.reduce((n,g)=>n+g.sub,0),fees=gs.reduce((n,g)=>n+g.fee,0);
+  const today=id=>{const l=order[id];return l&&arrivalDay(MKBY[l.m])===G.day?l.q:0;},ready=DISHES.filter(d=>d.ings.every(i=>stock[i].qty+today(i)>=1)).length;
+  $("cartSum").innerHTML=gs.length?`<b>${gs.length} purchase order${gs.length>1?"s":""}</b> · ${money(sub)}${fees?` + ${money(fees)} small-order fees`:""} = <b>${money(sub+fees)}</b> · cash ${money(G.cash)}`:`No orders yet · cash ${money(G.cash)}`;
+  $("poWarn").innerHTML=gs.filter(g=>g.fee).map(g=>`${esc(g.m.short)} is ${money(g.m.min-g.sub)} under its $${g.m.min} minimum, so a $${g.m.fee} fee applies`).join("<br>");
+  $("menuReady").textContent=`${ready} of ${DISHES.length} dishes stocked for today`;$("menuReady").className=ready<DISHES.length?"short":"okk";
+  $("placeOrder").disabled=!gs.length;$("placeOrder").textContent=gs.length>1?`Send ${gs.length} orders`:"Send order";
+  $("openDoors").hidden=G.phase!=="prep";$("closeMkt").textContent=G.phase==="prep"?"Close":"Back to service";}
+$("guide").addEventListener("click",e=>{const fc=forecast(),t=e.target;let b;
+  if(b=t.closest("[data-pick]")){const id=b.dataset.pick,m=b.dataset.m,o=offers[m][id],cur=order[id];
+    if(cur&&cur.m===m)delete order[id];else order[id]={m,q:Math.max(1,Math.min(o.qty,cur?cur.q:(sugOf(id,fc)||5)))};}
+  else if(b=t.closest("[data-oq]")){const id=b.dataset.oq,l=order[id];if(l)l.q=Math.max(0,Math.min(offers[l.m][id].qty,l.q+ +b.dataset.d));if(l&&!l.q)delete order[id];}
+  else if(b=t.closest("[data-par]")){const id=b.dataset.par;par[id]=Math.max(0,parOf(id,fc)+ +b.dataset.d);}
+  else if(b=t.closest("[data-parreset]"))par[b.dataset.parreset]=null;
+  else if(t.closest("#ogAll"))mk.all=!mk.all;
+  else return;
+  renderGuide();});
+$("guide").addEventListener("change",e=>{const t=e.target.closest("[data-oqi]");if(!t)return;const id=t.dataset.oqi,l=order[id];if(!l)return;l.q=Math.max(0,Math.min(offers[l.m][id].qty,Math.round(+t.value)||0));if(!l.q)delete order[id];renderGuide();});
+// Supplier directory: map plus each supplier's terms and today's price list (read-only; ordering happens in the guide).
+function renderDirectory(){
+  $("supList").innerHTML=["local","regional","overseas"].map(z=>`<div class="zone"><div class="zh"><b>${ZONES[z].label}</b></div>${MARKETS.filter(m=>m.zone===z).map(m=>
+    `<button class="sup${m.id===mk.sel?" on":""}" data-mk="${m.id}"><span class="dot z-${z}"></span><span class="sn">${esc(m.name)}<small>${esc(termsText(m))}</small></span></button>`).join("")}</div>`).join("");
+  const m=MKBY[mk.sel],day=arrivalDay(m);
+  $("catalog").innerHTML=`<div class="cat-h"><span class="dot z-${m.zone}"></span><div><h3 class="cn">${esc(m.name)}</h3><div class="sub">${ZONES[m.zone].label} supplier</div><p class="blurb">${esc(m.blurb)}</p></div></div>
+    <dl class="terms2"><dt>Delivery</dt><dd>${m.days.length===7?(m.lead?"Ships every day, arrives the next morning":"Every day"):m.days.map(d=>WEEK[d]).join(", ")}</dd>
+    <dt>Next delivery</dt><dd>${whenTxt(day)}${day>G.day?` (day ${day})`:""}</dd><dt>Minimum order</dt><dd>${m.min?`$${m.min}, or a $${m.fee} small-order fee`:"None"}</dd></dl>
+    <div class="plist"><div class="pl chd"><span>Today's price list</span><span>Grade</span><span>Stock</span><span>Price</span></div>
+    ${m.items.map(id=>{const o=offers[m.id][id],i=INGBY[id];return `<div class="pl"><span class="ci"><i style="background:${hex(i.color)}"></i>${i.name}</span>${gradeChip(o.grade)}<span class="num">${o.qty}</span><span class="num">${usd(o.price)}</span></div>`;}).join("")}</div>
+    <p class="sub">To buy from ${esc(m.short)}, tap its offer on an item in the Order guide.</p>`;}
+function renderMarket(){$("mktTitle").textContent=G.phase==="prep"?`Day ${G.day} · ${WEEK[wd(G.day)]} · morning ordering`:"Ordering";
+  $("mktSub").textContent=G.phase==="prep"?"Check your pars, pick a supplier for each item, then send your orders and open the doors.":"Suppliers that deliver today can still drop off during service.";
+  ["guide","dir"].forEach(t=>{$("mt-"+t).hidden=mk.tab!==t;});document.querySelectorAll("[data-mt]").forEach(b=>b.classList.toggle("on",b.dataset.mt===mk.tab));
+  renderGuide();if(mk.tab==="dir"){renderMap();renderDirectory();}}
 function openMarket(){if(!$("market").hidden)return;if(G.phase!=="prep"){mk.prevSpeed=G.speed;setSpeed(0);}renderMarket();$("market").hidden=false;}
-function closeMarket(){$("market").hidden=true;if(G.phase==="prep")toast("Open the doors from the market when you're ready");else setSpeed(mk.prevSpeed||1);updateUI(true);}
-function setQty(id,q){const o=offers[mk.sel][id];q=Math.max(0,Math.min(o.qty,Math.round(q)||0));cart[cartKey(mk.sel,id)]=q;renderSuppliers();renderPantry();}
-$("catalog").addEventListener("click",e=>{const b=e.target.closest("[data-q]");if(b)setQty(b.dataset.i,(cart[cartKey(mk.sel,b.dataset.i)]||0)+ +b.dataset.q);});
-$("catalog").addEventListener("change",e=>{const t=e.target.closest("[data-in]");if(t)setQty(t.dataset.in,+t.value);});
-function selMk(id){mk.sel=id;if(MKBY[id].zone!=="overseas"&&mk.view==="world"){}renderMap();renderSuppliers();}
+function closeMarket(){$("market").hidden=true;if(G.phase==="prep")toast("Open the doors from the order guide when you're ready");else setSpeed(mk.prevSpeed||1);updateUI(true);}
+function selMk(id){mk.sel=id;renderMap();renderDirectory();}
 $("supList").addEventListener("click",e=>{const b=e.target.closest("[data-mk]");if(b)selMk(b.dataset.mk);});
 $("map").addEventListener("click",e=>{const b=e.target.closest("[data-mk]");if(b)selMk(b.dataset.mk);});
 $("map").addEventListener("keydown",e=>{const b=e.target.closest("[data-mk]");if(b&&(e.key==="Enter"||e.key===" ")){e.preventDefault();selMk(b.dataset.mk);}});
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{mk.view=b.dataset.view;renderMap();});
 document.querySelectorAll("[data-mt]").forEach(b=>b.onclick=()=>{mk.tab=b.dataset.mt;renderMarket();});
-$("suggest").onclick=()=>{const fc=forecast();let added=0;ING.forEach(i=>{const need=Math.ceil(fc.need[i.id]*1.1);let short=need-stock[i.id].qty-incoming(i.id,true);if(short<=0)return;
-    const opts=MARKETS.filter(m=>!ZONES[m.zone].lead&&offers[m.id][i.id]).sort((a,b)=>offers[a.id][i.id].price-offers[b.id][i.id].price);
-    for(const m of opts){const k=cartKey(m.id,i.id),o=offers[m.id][i.id],room=o.qty-(cart[k]||0),q=Math.min(room,short);if(q>0){cart[k]=(cart[k]||0)+q;short-=q;added+=q;}if(short<=0)break;}});
-  toast(added?`Added ${added} units from the cheapest same-day suppliers. Swap in better grades if you like`:"Your pantry already covers the forecast",added?"good":"");renderSuppliers();renderPantry();};
-$("placeOrder").onclick=()=>{const t=cartTotals();if(!t.lines.length)return;if(G.cash<t.total)return toast("Not enough cash for this order","bad");
-  G.cash-=t.total;G.stats.food+=t.total;let now=0,later=0;
-  t.lines.forEach(l=>{l.o.qty-=l.q;if(ZONES[MKBY[l.m].zone].lead){pending.push({ing:l.i,qty:l.q,grade:l.o.grade});later+=l.q;}else{addStock(l.i,l.q,l.o.grade);now+=l.q;}});
-  cart={};toast(`Order placed for ${money(t.total)}`+(now?` · ${now} units in the pantry`:"")+(later?` · ${later} arriving tomorrow`:""),"good");renderMarket();updateUI(true);buildDishes();};
+$("suggest").onclick=()=>{const fc=forecast(),onMenu=new Set(DISHES.flatMap(d=>d.ings));let n=0;
+  ING.forEach(i=>{if(!onMenu.has(i.id)||order[i.id])return;const sg=sugOf(i.id,fc);if(!sg)return;const best=offersFor(i.id).find(x=>x.o.qty>0);if(!best)return;
+    order[i.id]={m:best.m.id,q:Math.min(sg,best.o.qty)};n++;});
+  toast(n?`Filled ${n} item${n>1?"s":""} from the cheapest supplier delivering soonest. Tap another offer to trade up on grade`:"Nothing to fill: every item is at par or already ordered",n?"good":"");renderGuide();};
+function slip(g,no){return `<div class="slip"><div class="slip-h"><div><div class="ingl">Purchase order</div><b>No. ${no}</b></div><div style="text-align:right"><div class="ingl">Deliver</div><b>${g.day===G.day?"Today":`${WEEK[wd(g.day)]}, day ${g.day}`}</b></div></div>
+  <div class="ingl" style="margin-top:6px">To</div><div class="slip-to">${esc(g.m.name)}</div><hr>
+  ${g.lines.map(l=>`<div class="ln"><span>${l.q} × ${INGBY[l.i].name}<small> grade ${gradeL(l.o.grade)} @ ${usd(l.o.price)}</small></span><span>${usd(l.q*l.o.price)}</span></div>`).join("")}<hr>
+  <div class="ln"><span>Subtotal</span><span>${usd(g.sub)}</span></div>${g.fee?`<div class="ln"><span>Small-order fee</span><span>${usd(g.fee)}</span></div>`:""}<div class="ln tot"><span>Total</span><span>${usd(g.sub+g.fee)}</span></div>
+  <div class="stamp">${g.day===G.day?"Delivered to the pantry":g.day===G.day+1?"Arriving tomorrow":"Arriving "+WEEK[wd(g.day)]}</div></div>`;}
+$("placeOrder").onclick=()=>{const gs=poGroups();if(!gs.length)return;const total=gs.reduce((n,g)=>n+g.sub+g.fee,0);if(G.cash<total)return toast("Not enough cash for these orders","bad");
+  G.cash-=total;G.stats.food+=total;
+  const slips=gs.map(g=>{g.lines.forEach(l=>{l.o.qty-=l.q;if(g.day<=G.day)addStock(l.i,l.q,l.o.grade);else pending.push({ing:l.i,qty:l.q,grade:l.o.grade,day:g.day});});return slip(g,G.po++);});
+  order={};$("poSlips").innerHTML=slips.join("");$("po").hidden=false;$("poDone").focus();renderMarket();updateUI(true);buildDishes();};
+$("poDone").onclick=()=>{$("po").hidden=true;};$("po").addEventListener("keydown",e=>{if(e.key==="Escape")$("po").hidden=true;});
 $("openDoors").onclick=()=>{$("market").hidden=true;openDoors();};
 $("closeMkt").onclick=closeMarket;$("mktBtn").onclick=()=>{G.phase==="ledger"||openMarket();};
 $("market").addEventListener("keydown",e=>{if(e.key==="Escape")closeMarket();});
@@ -134,8 +171,8 @@ $("recipeForm").addEventListener("submit",e=>{e.preventDefault();if(!rc.sel.leng
 let lastUI=0;
 function updateUI(force){const now=performance.now();if(!force&&now-lastUI<250)return;lastUI=now;
   $("sCash").textContent=money(G.cash);$("sCash").style.color=G.cash<0?"var(--bad)":"";
-  $("sDay").textContent=G.day;$("sClock").textContent=G.phase==="prep"?"Prep":G.open?(G.clock>=CLOSE?"Closing":hhmm(G.clock)):"Closed";
-  $("mktBtn").textContent=G.phase==="prep"?"Market · open doors":"Market";$("mktBtn").classList.toggle("on",G.phase==="prep");
+  $("sDay").textContent=G.day+" · "+WEEK[wd(G.day)];$("sClock").textContent=G.phase==="prep"?"Prep":G.open?(G.clock>=CLOSE?"Closing":hhmm(G.clock)):"Closed";
+  $("mktBtn").textContent=G.phase==="prep"?"Order & open doors":"Ordering";$("mktBtn").classList.toggle("on",G.phase==="prep");
   DISHES.forEach((d,i)=>{const e=$("av"+i);if(e)e.hidden=dishAvailable(d);});
   $("sRating").textContent=stars(rating());$("sCovers").textContent=G.stats.covers;
   $("waiterList").innerHTML=waiters.map(w=>`<div><span>${w.name}</span><span class="sub">${waiterStatus(w)}</span></div>`).join("");
@@ -157,4 +194,4 @@ $("fireW").onclick=()=>fire(waiters);
 $("chefList").addEventListener("click",e=>{const b=e.target.closest("[data-fire]");if(b)fireChef(+b.dataset.fire);});
 const mq=matchMedia("(max-width:760px)");function syncPanel(){$("panel").hidden=mq.matches;}syncPanel();mq.addEventListener&&mq.addEventListener("change",syncPanel);
 $("manageToggle").onclick=()=>{$("panel").hidden=!$("panel").hidden;};
-addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"||!$("recipe").hidden||!$("hire").hidden||!$("market").hidden)return;if(e.code==="Space"){e.preventDefault();setSpeed(G.speed?0:1);}else if(e.key==="1")setSpeed(1);else if(e.key==="2")setSpeed(2);else if(e.key==="3")setSpeed(4);});
+addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"||!$("recipe").hidden||!$("hire").hidden||!$("market").hidden||!$("po").hidden)return;if(e.code==="Space"){e.preventDefault();setSpeed(G.speed?0:1);}else if(e.key==="1")setSpeed(1);else if(e.key==="2")setSpeed(2);else if(e.key==="3")setSpeed(4);});

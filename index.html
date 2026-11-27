@@ -84,10 +84,14 @@
 <div class="modal" id="market" hidden>
   <div class="mkt" role="dialog" aria-labelledby="mktTitle">
     <header class="mkt-h">
-      <div style="min-width:0"><h2 id="mktTitle">Morning market</h2><div class="sub" id="mktSub"></div></div>
-      <div class="seg" role="tablist"><button data-mt="sup" class="on">Suppliers</button><button data-mt="pantry">Pantry &amp; forecast</button></div>
+      <div style="min-width:0"><h2 id="mktTitle">Morning ordering</h2><div class="sub" id="mktSub"></div></div>
+      <div class="seg" role="tablist"><button data-mt="guide" class="on">Order guide</button><button data-mt="dir">Supplier directory</button></div>
     </header>
-    <div class="mkt-b" id="mt-sup">
+    <div class="mkt-b" id="mt-guide">
+      <p class="sub" id="fcNote"></p>
+      <div id="guide"></div>
+    </div>
+    <div class="mkt-b" id="mt-dir" hidden>
       <div class="mapwrap">
         <svg id="map" viewBox="0 12 360 138" preserveAspectRatio="xMidYMid meet" aria-label="World map of suppliers"></svg>
         <div class="seg mapseg"><button data-view="world" class="on">World</button><button data-view="europe">Nearby</button></div>
@@ -96,15 +100,19 @@
       <div id="supList"></div>
       <div id="catalog"></div>
     </div>
-    <div class="mkt-b pan" id="mt-pantry" hidden>
-      <p class="sub" id="fcNote"></p>
-      <div class="tblwrap"><table id="pantryTbl"></table></div>
-      <p class="sub">Each plate uses one unit of every ingredient in it. When something runs out, dishes that need it are 86'd. Grades A–D raise or lower each plate's quality.</p>
-    </div>
     <footer class="mkt-f">
-      <div class="cartsum"><div id="cartSum"></div><div id="menuReady"></div></div>
-      <div class="fbtns"><button id="suggest">Fill forecast shortfalls</button><button id="placeOrder">Place order</button><button id="closeMkt">Close</button><button id="openDoors" class="cta">Open doors</button></div>
+      <div class="cartsum"><div id="cartSum"></div><div id="poWarn" class="warn"></div><div id="menuReady"></div></div>
+      <div class="fbtns"><button id="suggest">Fill suggested</button><button id="placeOrder">Send order</button><button id="closeMkt">Close</button><button id="openDoors" class="cta">Open doors</button></div>
     </footer>
+  </div>
+</div>
+
+<div class="modal" id="po" hidden>
+  <div class="ledger pobox" role="dialog" aria-labelledby="poTitle">
+    <h2 id="poTitle">Orders sent</h2>
+    <div class="ingl">One purchase order per supplier. Same-day deliveries are already in your pantry.</div>
+    <div id="poSlips"></div>
+    <button id="poDone">Back to the order guide</button>
   </div>
 </div>
 

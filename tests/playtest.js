@@ -9,6 +9,16 @@ const { launch, openGame, playDay, nextDay } = require('./harness');
 
   check('opens in prep with the market showing', await page.isVisible('#market') && await page.evaluate(() => __G.G.phase === 'prep'));
 
+  // Order guide: pick a non-delivery-day supplier (Breton delivers Tue/Fri; day 1 is Monday) and send
+  await page.click('[data-pick=salmon][data-m=breton]').catch(() => {});
+  await page.click('[data-pick=chicken][data-m=depot]');
+  const ordered = await page.evaluate(() => __G.order && Object.keys(__G.order).length);
+  await page.click('#placeOrder');
+  const slips = await page.locator('#poSlips .slip').count();
+  check('order guide sends one purchase order per supplier', slips >= 1 && slips === ordered, `slips=${slips} ordered=${ordered}`);
+  check('same-day delivery reached the pantry', await page.evaluate(() => __G.stock.chicken.qty > 0));
+  await page.click('#poDone');
+
   // Recipe card
   await page.click('#closeMkt');
   await page.click('[data-tab=menu]');

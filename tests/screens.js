@@ -1,14 +1,15 @@
 // Screenshots every screen at phone, tablet and desktop sizes into tests/out/.
-// Usage: node tests/screens.js [screen ...]   screens: game market-suppliers market-nearby market-pantry chefs recipe ledger
+// Usage: node tests/screens.js [screen ...]   screens: game order-guide order-filled purchase-orders directory chefs recipe ledger
 const path = require('path');
 const { launch, openGame, playDay, OUT } = require('./harness');
 
 const SIZES = { phone: { width: 390, height: 844 }, tablet: { width: 820, height: 1180 }, desktop: { width: 1280, height: 800 } };
 const SCREENS = {
   'game': async p => { await p.click('#closeMkt'); },
-  'market-suppliers': async () => {},
-  'market-nearby': async p => { await p.click('[data-view=europe]'); },
-  'market-pantry': async p => { await p.click('[data-mt=pantry]'); },
+  'order-guide': async () => {},
+  'order-filled': async p => { await p.click('#suggest'); },
+  'purchase-orders': async p => { await p.click('#suggest'); await p.click('#placeOrder'); },
+  'directory': async p => { await p.click('[data-mt=dir]'); await p.click('[data-mk=breton]'); },
   'chefs': async p => { await p.click('#closeMkt'); if (await p.isVisible('#manageToggle')) await p.click('#manageToggle'); await p.click('#hireC'); },
   'recipe': async p => { await p.click('#closeMkt'); if (await p.isVisible('#manageToggle')) await p.click('#manageToggle'); await p.click('[data-tab=menu]'); await p.click('#newDish'); await p.click('[data-ing=chicken]'); await p.click('[data-ing=lemon]'); },
   'ledger': async p => { await playDay(p); },
