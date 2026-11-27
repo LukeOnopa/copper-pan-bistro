@@ -96,7 +96,7 @@ function deliverPending(){if(!pending.length)return;const n=pending.reduce((a,x)
 function dishAvailable(d){return d.ings.every(i=>stock[i].qty>=1);}
 function spoil(){let units=0,value=0;ING.forEach(i=>{const st=stock[i.id];if(!st.qty)return;
   if(PERISH.has(i.id)){const lost=Math.ceil(st.qty*0.35);st.qty-=lost;units+=lost;value+=lost*i.cost;st.grade=Math.max(20,st.grade-8);}else st.grade=Math.max(20,st.grade-2);});return {units,value};}
-function forecast(){const h=G.history.slice(-3),covers=h.length?h.reduce((n,x)=>n+x.orders,0)/h.length:24;
+function forecast(){const h=G.history.slice(-3),covers=Math.max(h.length?h.reduce((n,x)=>n+x.orders,0)/h.length:24,h.length?22*demand()/G.dayLuck*1.15:0);
   const w=DISHES.map(d=>Math.exp(-3*(d.price/d.base-1))),tw=w.reduce((a,b)=>a+b,0)||1,need={};
   ING.forEach(i=>need[i.id]=0);DISHES.forEach((d,k)=>d.ings.forEach(i=>need[i]+=covers*w[k]/tw));return {covers,need};}
 const gradeL=g=>g>=85?"A":g>=70?"B":g>=55?"C":"D";
@@ -106,8 +106,8 @@ const DISHES=[makeDish("Market Greens",["greens","tomato","lemon"]),makeDish("Ro
 
 // ---------- state ----------
 const G={cash:1500, day:1, clock:OPEN, open:false, phase:"prep", history:[], speed:1, tool:"look",
-  ratings:[60,60,60,60], stats:null};
-function freshStats(){return {revenue:0,tips:0,food:0,covers:0,walkouts:0,turned:0,orders:0,soldOut:0,used:{}};}
+  ratings:[60,60,60,60], rep:40, dayLuck:1, stats:null};
+function freshStats(){return {revenue:0,tips:0,food:0,covers:0,sat:0,nsat:0,walkouts:0,turned:0,orders:0,soldOut:0,used:{}};}
 G.stats=freshStats();
 const occ=new Array(W*D).fill(null);
 const tables=[], decor=[], customers=[], waiters=[], chefs=[], tasks=[], kitchen=[], queue=[];

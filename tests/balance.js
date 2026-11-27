@@ -10,7 +10,7 @@ const { launch, openGame, playDay, nextDay } = require('./harness');
   for (let d = 1; d <= days; d++) {
     const r = await playDay(page);
     const s = r.stats;
-    rows.push({ day: r.day, cash: r.cash, rating: r.rating, covers: s.covers, walkouts: s.walkouts, turned: s.turned,
+    rows.push({ day: r.day, cash: r.cash, rating: r.rating, rep: Math.round(await page.evaluate(() => __G.G.rep)), covers: s.covers, walkouts: s.walkouts, turned: s.turned,
       soldOut: s.soldOut, revenue: Math.round(s.revenue), tips: Math.round(s.tips), ingredients: Math.round(s.food),
       spoiledUnits: +((r.ledger.find(l => l.startsWith('Spoiled')) || '').match(/\((\d+) units\)/) || [0, 0])[1] });
     if (d < days) await nextDay(page);

@@ -115,7 +115,7 @@ function rating(){return G.ratings.reduce((a,b)=>a+b,0)/G.ratings.length/20;}
 function ambiencePts(){const pts=decor.reduce((n,d)=>n+DECOR[d.kind],0);return pts/Math.max(1,tables.length);}
 function pay(c){const d=c.dish,ratio=d.price/d.base,wait=c.wo+c.wf;
   let s=62+Math.min(18,ambiencePts()*8)-Math.max(0,wait-8)*1.1-Math.max(0,ratio-1)*50+Math.max(0,1-ratio)*15+((c.q||d.quality)-60)*0.45-(c.disappointed?10:0);
-  s=Math.max(5,Math.min(100,s));rate(s);
+  s=Math.max(5,Math.min(100,s));rate(s);G.stats.sat+=s;G.stats.nsat++;
   const tip=Math.round(d.price*(s>80?0.15:s>60?0.08:0));
   G.cash+=d.price+tip;G.stats.revenue+=d.price;G.stats.tips+=tip;G.stats.covers++;
   if(c.plate){scene.remove(c.plate);c.plate=null;}
@@ -128,6 +128,8 @@ function takeOrder(c){const st=G.stats;st.orders++;const avail=DISHES.filter(dis
   d.ings.forEach(i=>{stock[i].qty--;st.used[i]=(st.used[i]||0)+1;});
   c.q=Math.max(5,Math.min(110,d.quality+(g-70)*0.4));c.dish=d;c.state="waitFood";kitchen.push({id:++uid,c,dish:d,prog:0,chef:null});}
 function chooseDish(list){const w=list.map(d=>Math.exp(-3*(d.price/d.base-1)));let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<w.length;i++){if((r-=w[i])<=0)return list[i];}return list[0];}
+function demand(){const q=DISHES.reduce((n,d)=>n+d.quality,0)/Math.max(1,DISHES.length);
+  return (0.1+G.rep*0.024)*Math.pow(Math.max(0.5,rating())/3,1.2)*(1+0.05*Math.min(4,ambiencePts()))*Math.max(0.6,Math.min(1.3,0.7+(q-60)/100))*G.dayLuck*appeal();}
 function appeal(){return DISHES.reduce((n,d)=>n+Math.min(1.4,Math.exp(-3*(d.price/d.base-1))),0)/DISHES.length;}
 
 // ---------- waiter logic ----------
@@ -153,24 +155,23 @@ function layoutPass(){ready.forEach((tk,i)=>{tk.plate.position.set(0.15+((i%4)*0
 // ---------- day cycle ----------
 function hhmm(m){const h=Math.floor(m/60)%24,mm=Math.floor(m%60);return String(h).padStart(2,"0")+":"+String(mm).padStart(2,"0");}
 function curve(m){const h=m/60;return h<12?0.7:h<14?1.5:h<17?0.55:h<20?1.6:h<22?0.8:0;}
-let spawnAcc=0;
 function endDay(){G.open=false;G.phase="ledger";const sp=spoil();G.history.push({orders:G.stats.orders,used:G.stats.used});const s=G.stats,wages=waiters.length*WAGE.waiter+chefs.reduce((n,c)=>n+c.wage,0);
-  G.cash-=wages+RENT;const net=s.revenue+s.tips-s.food-wages-RENT;
+  G.cash-=wages+RENT;const avg=s.nsat?s.sat/s.nsat:65;G.rep=Math.max(0,Math.min(100,G.rep+(avg-55)*0.8-s.walkouts*1.5-s.turned*0.1));const net=s.revenue+s.tips-s.food-wages-RENT;
   const ln=(a,b,neg)=>`<div class="ln"><span>${a}</span><span class="${neg?"neg":""}">${b}</span></div>`;
   document.getElementById("ledgerTitle").textContent=`Day ${G.day} ledger`;
   document.getElementById("ledgerSub").textContent=`${s.covers} covers · ${s.walkouts} walkouts · ${s.turned} turned away · ${s.soldOut} orders hit an 86'd dish`;
   document.getElementById("ledgerLines").innerHTML=ln("Food sales",money(s.revenue))+ln("Tips",money(s.tips))+ln("Ingredients","−"+money(s.food),1)+ln(`Wages (${waiters.length} floor, ${chefs.length} kitchen)`,"−"+money(wages),1)+ln("Rent","−"+money(RENT),1)+"<hr>"+
-    `<div class="ln tot"><span>Net for the day</span><span class="${net<0?"neg":""}">${net<0?"−":""}${money(Math.abs(net))}</span></div>`+ln("Cash on hand",money(G.cash),G.cash<0)+ln("Rating","★ "+rating().toFixed(1))+(sp.units?ln(`Spoiled overnight (${sp.units} units)`,money(sp.value)+" lost",1):"");
+    `<div class="ln tot"><span>Net for the day</span><span class="${net<0?"neg":""}">${net<0?"−":""}${money(Math.abs(net))}</span></div>`+ln("Cash on hand",money(G.cash),G.cash<0)+ln("Rating","★ "+rating().toFixed(1))+ln("Reputation",Math.round(G.rep)+"/100")+(sp.units?ln(`Spoiled overnight (${sp.units} units)`,money(sp.value)+" lost",1):"");
   document.getElementById("nextDay").textContent=`Open day ${G.day+1}`;
   document.getElementById("modal").hidden=false;updateUI(true);}
 document.getElementById("nextDay").onclick=()=>{rollCandidates();G.day++;G.clock=OPEN;G.open=false;G.phase="prep";G.stats=freshStats();rollMarkets();document.getElementById("modal").hidden=true;deliverPending();updateUI(true);openMarket();};
-function openDoors(){if(G.phase!=="prep")return;G.phase="open";G.open=true;G.clock=OPEN;spawnAcc=0.9;const out=DISHES.filter(d=>!dishAvailable(d)).length;
+function openDoors(){if(G.phase!=="prep")return;G.phase="open";G.open=true;G.clock=OPEN;G.dayLuck=0.9+Math.random()*0.2;const out=DISHES.filter(d=>!dishAvailable(d)).length;
   toast(`Day ${G.day}: doors open`+(out?` with ${out} dish${out>1?"es":""} 86'd`:""),out?"bad":"good");updateUI(true);}
 
 // ---------- tick ----------
 function tick(dt,t){
   if(G.open){G.clock+=dt*MIN_PER_SEC;
-    if(G.clock<CLOSE){const lam=0.055*curve(G.clock)*(0.35+rating()*0.25)*appeal();spawnAcc+=lam*dt;if(spawnAcc>=1){spawnAcc-=1;spawn();}}
+    if(G.clock<CLOSE){const lam=0.055*curve(G.clock)*demand();if(Math.random()<1-Math.exp(-lam*dt))spawn();}
     else if(customers.length===0&&G.clock>=CLOSE) endDay();}
   const night=Math.min(1,Math.max(0,(G.clock-1080)/180));
   scene.background.copy(DAYSKY).lerp(DUSK,night);scene.fog.color.copy(scene.background);
