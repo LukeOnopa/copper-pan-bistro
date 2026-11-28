@@ -111,8 +111,8 @@ const DISHES=[makeDish("Market Greens",["greens","tomato","lemon"]),makeDish("Ro
 
 // ---------- state ----------
 const G={cash:1500, day:1, clock:OPEN, open:false, phase:"prep", history:[], speed:1, tool:"look",
-  ratings:[60,60,60,60], rep:40, po:1001, dayLuck:1, stats:null};
-function freshStats(){return {revenue:0,tips:0,food:0,covers:0,sat:0,nsat:0,walkouts:0,turned:0,orders:0,soldOut:0,used:{}};}
+  ratings:[60,60,60,60], rep:40, po:1001, seenTypes:["budget","couple"], event:null, dayLuck:1, stats:null};
+function freshStats(){return {revenue:0,tips:0,food:0,covers:0,sat:0,nsat:0,walkouts:0,turned:0,orders:0,soldOut:0,used:{},comments:[]};}
 G.stats=freshStats();
 const occ=new Array(W*D).fill(null);
 const tables=[], decor=[], customers=[], waiters=[], chefs=[], tasks=[], kitchen=[], queue=[];

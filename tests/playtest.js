@@ -43,6 +43,19 @@ const { launch, openGame, playDay, nextDay } = require('./harness');
   check('guests were served', day1.stats.covers > 0, `covers=${day1.stats.covers}`);
   await nextDay(page);
   check('day 2 opens in prep', await page.evaluate(() => __G.G.phase === 'prep' && __G.G.day === 2));
+  check('guests have types and left comments', day1.stats.comments && day1.stats.comments.length > 0, `comments=${(day1.stats.comments || []).length}`);
+
+  // Save & continue: reload and confirm the day, cash and room come back
+  const saved = await page.evaluate(() => (__G.saveGame(), { day: __G.G.day, cash: Math.round(__G.G.cash), tables: __G.tables.length, dishes: __G.DISHES.length, chefs: __G.chefs.length }));
+  await page.reload(); await page.waitForFunction(() => window.__G);
+  const restored = await page.evaluate(() => ({ day: __G.G.day, cash: Math.round(__G.G.cash), tables: __G.tables.length, dishes: __G.DISHES.length, chefs: __G.chefs.length }));
+  check('save & continue restores the game after a reload', JSON.stringify(saved) === JSON.stringify(restored), `${JSON.stringify(saved)} -> ${JSON.stringify(restored)}`);
+
+  // Critic: spawn one and fast-forward until they leave
+  await page.click('#suggest'); if (await page.isEnabled('#placeOrder')) { await page.click('#placeOrder'); await page.click('#poDone'); }
+  await page.click('#openDoors');
+  const crit = await page.evaluate(() => { __G.G.event = { title: 'Critic in town', critic: true }; __G.spawn(__G.CRITIC); for (let i = 0; i < 12; i++) __G.advance(10); return __G.G.event.result || ''; });
+  check('food critic visits and leaves a review', /review|walked out/.test(crit), crit);
 
   const report = { ok: checks.every(c => c.ok) && errors.length === 0, checks, day1, errors };
   console.log(JSON.stringify(report, null, 2));

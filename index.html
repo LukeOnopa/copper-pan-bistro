@@ -63,7 +63,10 @@
     </div>
     <div class="tabbody" id="tab-kitchen" hidden>
       <div><h3>Tickets on the rail</h3><div class="rail" id="rail"></div></div>
+      <div><h3>Guest comments</h3><div class="comments" id="comments"></div></div>
       <div><h3>Today so far</h3><div class="list" id="today"></div></div>
+      <div><div class="row"><h3>Guest types</h3><span class="sub" id="repNow"></span></div><div class="list gtypes" id="guestTypes"></div></div>
+      <div class="row"><span class="sub">The game saves automatically each morning and night.</span><button id="newGame" class="rm">Start a new game</button></div>
     </div>
   </aside>
 
@@ -84,7 +87,7 @@
 <div class="modal" id="market" hidden>
   <div class="mkt" role="dialog" aria-labelledby="mktTitle">
     <header class="mkt-h">
-      <div style="min-width:0"><h2 id="mktTitle">Morning ordering</h2><div class="sub" id="mktSub"></div></div>
+      <div style="min-width:0"><h2 id="mktTitle">Morning ordering</h2><div class="sub" id="mktSub"></div><div class="evb" id="evBanner" hidden></div></div>
       <div class="seg" role="tablist"><button data-mt="guide" class="on">Order guide</button><button data-mt="dir">Supplier directory</button></div>
     </header>
     <div class="mkt-b" id="mt-guide">
@@ -144,5 +147,7 @@
 <script src="js/data.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/sim.js"></script>
+<script src="js/guests.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/save.js"></script>
 <script src="js/main.js"></script>

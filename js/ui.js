@@ -108,6 +108,7 @@ function renderDirectory(){
     <p class="sub">To buy from ${esc(m.short)}, tap its offer on an item in the Order guide.</p>`;}
 function renderMarket(){$("mktTitle").textContent=G.phase==="prep"?`Day ${G.day} · ${WEEK[wd(G.day)]} · morning ordering`:"Ordering";
   $("mktSub").textContent=G.phase==="prep"?"Check your pars, pick a supplier for each item, then send your orders and open the doors.":"Suppliers that deliver today can still drop off during service.";
+  const ev=G.event;$("evBanner").hidden=!ev||G.phase!=="prep";if(ev)$("evBanner").innerHTML=`<b>Today: ${esc(ev.title)}</b> ${esc(ev.text)}`;
   ["guide","dir"].forEach(t=>{$("mt-"+t).hidden=mk.tab!==t;});document.querySelectorAll("[data-mt]").forEach(b=>b.classList.toggle("on",b.dataset.mt===mk.tab));
   renderGuide();if(mk.tab==="dir"){renderMap();renderDirectory();}}
 function openMarket(){if(!$("market").hidden)return;if(G.phase!=="prep"){mk.prevSpeed=G.speed;setSpeed(0);}renderMarket();$("market").hidden=false;}
@@ -130,7 +131,10 @@ function slip(g,no){return `<div class="slip"><div class="slip-h"><div><div clas
 $("placeOrder").onclick=()=>{const gs=poGroups();if(!gs.length)return;const total=gs.reduce((n,g)=>n+g.sub+g.fee,0);if(G.cash<total)return toast("Not enough cash for these orders","bad");
   G.cash-=total;G.stats.food+=total;
   const slips=gs.map(g=>{g.lines.forEach(l=>{l.o.qty-=l.q;if(g.day<=G.day)addStock(l.i,l.q,l.o.grade);else pending.push({ing:l.i,qty:l.q,grade:l.o.grade,day:g.day});});return slip(g,G.po++);});
-  order={};$("poSlips").innerHTML=slips.join("");$("po").hidden=false;$("poDone").focus();renderMarket();updateUI(true);buildDishes();};
+  order={};saveGame();$("poSlips").innerHTML=slips.join("");$("po").hidden=false;$("poDone").focus();renderMarket();updateUI(true);buildDishes();};
+let ngArmed=false;
+$("newGame").onclick=()=>{if(!ngArmed){ngArmed=true;$("newGame").textContent="Tap again to erase your save and restart";setTimeout(()=>{ngArmed=false;$("newGame").textContent="Start a new game";},4000);return;}
+  clearSave();location.reload();};
 $("poDone").onclick=()=>{$("po").hidden=true;};$("po").addEventListener("keydown",e=>{if(e.key==="Escape")$("po").hidden=true;});
 $("openDoors").onclick=()=>{$("market").hidden=true;openDoors();};
 $("closeMkt").onclick=closeMarket;$("mktBtn").onclick=()=>{G.phase==="ledger"||openMarket();};
@@ -182,6 +186,10 @@ function updateUI(force){const now=performance.now();if(!force&&now-lastUI<250)r
   const a=ambiencePts();$("ambience").textContent=(a<0.5?"Bare":a<1?"Pleasant":a<1.8?"Cozy":"Charming");
   const tix=kitchen.concat(ready);
   $("rail").innerHTML=tix.length?tix.map(k=>`<div class="ticket"><b>#${String(k.id).padStart(3,"0")}</b><span>${k.dish.name}</span><span>${k.plate?"READY":k.chef?"FIRE":"WAIT"}</span><div class="bar"><i style="width:${(k.plate?1:k.prog)*100}%"></i></div></div>`).join(""):`<div class="empty">No tickets yet.</div>`;
+  const gt=GUEST_TYPES.map(t=>{const on=G.seenTypes.includes(t.id);return `<div class="${on?"":"locked"}"><span><i class="sw" style="background:${hex(t.shirt)}"></i>${t.name}<small>${on?t.note:`Unlocks at reputation ${t.rep}`}</small></span></div>`;}).join("");
+  if($("guestTypes").innerHTML!==gt)$("guestTypes").innerHTML=gt;$("repNow").textContent=`Reputation ${Math.round(G.rep)}/100`;
+  const cm=G.stats.comments.slice(-6).reverse().map(x=>`<div class="cm ${x.kind}">“${esc(x.text)}”<small>${esc(x.who)}</small></div>`).join("")||`<div class="empty">Comments appear here as guests react.</div>`;
+  if($("comments").innerHTML!==cm)$("comments").innerHTML=cm;
   const s=G.stats;$("today").innerHTML=[["Covers served",s.covers],["Food sales",money(s.revenue)],["Tips",money(s.tips)],["Ingredients bought",money(s.food)],["Orders taken",s.orders],["86'd requests",s.soldOut],["Walkouts",s.walkouts],["Turned away",s.turned],["Seats",tablesSeats()]].map(([a,b])=>`<div><span>${a}</span><b class="num">${b}</b></div>`).join("");}
 
 document.querySelectorAll("[data-speed]").forEach(b=>b.onclick=()=>setSpeed(+b.dataset.speed));

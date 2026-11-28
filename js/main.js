@@ -23,15 +23,19 @@ addEventListener("resize",resize);
 
 // ---------- start ----------
 buildDishes();
-place("table",3,6,true);place("table",9,6,true);place("table",6,8,true);
-place("plant",0,4,true);place("lantern",11,4,true);
-hireWaiter();hireChef({tier:"line",name:"Rosa Okafor",wage:80,recipes:[]},true);rollCandidates();resize();
-rollMarkets();updateUI(true);openMarket();
+const resumed=loadGame();
+if(!resumed){place("table",3,6,true);place("table",9,6,true);place("table",6,8,true);
+  place("plant",0,4,true);place("lantern",11,4,true);
+  hireWaiter();hireChef({tier:"line",name:"Rosa Okafor",wage:80,recipes:[]},true);rollCandidates();rollMarkets();}
+checkUnlocks(true);resize();
+if(resumed==="ledger")startNextDay();else{updateUI(true);openMarket();}
+if(resumed)toast(`Welcome back. Day ${G.day} is ready for ordering`,"good");
+setInterval(saveGame,5000);
 let last=performance.now(),simT=0;
 function frame(now){const real=Math.min(0.05,(now-last)/1000);last=now;
   const dt=real*G.speed;if(dt>0){const steps=Math.ceil(dt/0.05);for(let i=0;i<steps;i++){simT+=dt/steps;tick(dt/steps,simT);}}
   updateUI();renderer.render(scene,camera);requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 // Test hook used by tests/*.js: read state and fast-forward the simulation without rendering.
-window.__G={G,customers,waiters,chefs,tables,DISHES,stock,setSpeed,get order(){return order;},get pending(){return pending;},
+window.__G={G,customers,waiters,chefs,tables,decor,DISHES,stock,setSpeed,spawn,CRITIC,saveGame,get order(){return order;},get pending(){return pending;},
   advance(sec){const n=Math.ceil(sec/0.05);for(let i=0;i<n;i++){simT+=0.05;tick(0.05,simT);}updateUI(true);}};

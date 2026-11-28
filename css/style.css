@@ -233,6 +233,21 @@ button:disabled{opacity:.4;cursor:not-allowed}
   .og-row>[data-l]::before{content:attr(data-l);display:block;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:2px}
   .c-qty::before{width:100%}
 }
+/* guests, comments, events */
+.evb{margin-top:8px;font-size:13px;padding:7px 10px;border-radius:8px;border:1px solid var(--copper);background:rgba(217,139,74,.12);max-width:720px}
+.evb b{color:var(--copper-hi);margin-right:4px}
+.comments{display:flex;flex-direction:column;gap:4px}
+.cm{font-size:13px;padding:5px 8px;border-radius:6px;background:rgba(232,238,234,.04);border-left:3px solid var(--line)}
+.cm.good{border-left-color:var(--good)}.cm.bad{border-left-color:var(--bad)}
+.cm small,.card small{display:block;font-size:11px;color:var(--muted)}
+.gtypes div{align-items:flex-start}
+.gtypes span{display:block}.gtypes small{display:block;font-size:11px;color:var(--muted);margin-left:16px}
+.gtypes .locked{opacity:.5}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.cards{display:grid;gap:6px;margin-top:10px}
+.card{background:#fbf8f1;border:1px solid #d6ccb9;border-left:3px solid #9b8f7c;border-radius:3px;padding:6px 8px;font-style:italic;font-family:var(--body)}
+.card.good{border-left-color:#3d6b28}.card.bad{border-left-color:#a3341f}
+.card small{color:#6b5f4e;font-style:normal}
 #manageToggle{display:none}
 @media (max-width:760px){
   .topbar{gap:8px 12px;padding:8px 10px}
