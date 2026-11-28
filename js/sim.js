@@ -182,7 +182,7 @@ function openDoors(){if(G.phase!=="prep")return;saveGame();G.phase="open";G.open
 function tick(dt,t){
   if(G.open){G.clock+=dt*MIN_PER_SEC;
     tickEvent();
-    if(G.clock<CLOSE){const lam=0.065*curve(G.clock)*demand();if(Math.random()<1-Math.exp(-lam*dt))spawn();}
+    if(G.clock<CLOSE){const lam=0.075*curve(G.clock)*demand();if(Math.random()<1-Math.exp(-lam*dt))spawn();}
     else if(customers.length===0&&G.clock>=CLOSE) endDay();}
   const night=Math.min(1,Math.max(0,(G.clock-1080)/180));
   scene.background.copy(DAYSKY).lerp(DUSK,night);scene.fog.color.copy(scene.background);

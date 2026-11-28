@@ -9,7 +9,7 @@ const STOVES=[2,5,8,10];
 const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
 const COST={table:150,plant:60,lantern:90};
 const DECOR={plant:1,lantern:1.5};
-const WAGE={waiter:90,chef:120}, RENT=120;
+const WAGE={waiter:60,chef:120}, RENT=120;
 const OPEN=660, CLOSE=1320, MIN_PER_SEC=2;
 const PAT_ORDER=30, PAT_FOOD=45;
 const ING=[
@@ -56,7 +56,7 @@ function makeDish(name,ids,bonus,chef){const a=analyze(ids),q=Math.min(100,a.qua
   return {id:++dishUid,name,ings:ids.slice(),cost:a.cost,quality:q,cook:a.cook,color:a.color,base:fair,price:fair,chef:chef||null};}
 // ---- chef tiers & signature recipes ----
 const TIERS=[
- {key:"line",title:"Line Cook",wage:80,fee:0,speed:1.0,bonus:0,n:1,minRating:0,
+ {key:"line",title:"Line Cook",wage:70,fee:0,speed:1.0,bonus:0,n:1,minRating:0,
   recipes:[["Chili Fried Rice",["rice","chili","pepper"]],["Buttered Potatoes",["potato","cream","herbs"]],["Mushroom Toast",["bread","mushroom","herbs"]],["Berry Cream Cup",["berries","cream"]],["Tomato Bruschetta",["bread","tomato","herbs"]]]},
  {key:"sous",title:"Sous Chef",wage:130,fee:150,speed:1.3,bonus:5,n:1,minRating:0,
   recipes:[["Lemon Chicken Rice",["chicken","lemon","rice"]],["Spicy Tofu Bowl",["tofu","chili","rice"]],["Penne Pomodoro",["pasta","tomato","cheese"]],["Chocolate Berry Tart",["choc","berries","pastry"]],["Pepper Steak Frites",["beef","potato","pepper"]]]},

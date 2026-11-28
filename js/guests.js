@@ -46,7 +46,7 @@ const EVENTS=[
  {id:"festival",title:"Street festival",text:"A food festival fills the street. Expect about 50% more guests today.",demand:1.5},
  {id:"rain",title:"Rainy day",text:"Heavy rain all day. Expect about 30% fewer guests.",demand:0.7},
  {id:"critic",title:"Critic in town",text:"A food critic will dine here today, dressed in black. Their review moves reputation by up to 10 points either way.",critic:true},
- {id:"inspection",title:"Health inspection",text:"An inspector visits during service. Any pantry stock below grade 50 fails it: a $150 fine and reputation −5. Passing earns reputation +3.",inspect:true},
+ {id:"inspection",title:"Health inspection",text:"An inspector visits during service. Any pantry stock below grade 40 fails it: a $150 fine and reputation −5. Passing earns reputation +3.",inspect:true},
  {id:"strike",title:"Supplier strike",strike:true},
  {id:"spike",title:"Price spike",spike:true},
  {id:"party",title:"Party booking",text:"A party of six has booked for 19:00. Keep seats free and the pantry stocked.",party:true},
@@ -63,8 +63,8 @@ function eventDemand(){return G.event&&G.event.demand||1;}
 function tickEvent(){const e=G.event;if(!e||!e.at||e.done||G.clock<e.at)return;e.done=true;
   if(e.critic){spawn(CRITIC);toast("The food critic just walked in. Look after them","good");}
   if(e.party){for(let i=0;i<6;i++)spawn(pickType());toast("The party of six has arrived","good");e.result="Arrived at 19:00";}
-  if(e.inspect){const bad=ING.filter(i=>stock[i.id].qty>0&&stock[i.id].grade<50);
-    if(bad.length){G.cash-=150;G.rep=Math.max(0,G.rep-5);e.result=`Failed (${bad.map(i=>i.name).join(", ")}): $150 fine, reputation −5`;toast("Inspection failed: "+bad.map(i=>i.name).join(", ")+" below grade 50. $150 fine","bad");}
+  if(e.inspect){const bad=ING.filter(i=>stock[i.id].qty>0&&stock[i.id].grade<40);
+    if(bad.length){G.cash-=150;G.rep=Math.max(0,G.rep-5);e.result=`Failed (${bad.map(i=>i.name).join(", ")}): $150 fine, reputation −5`;toast("Inspection failed: "+bad.map(i=>i.name).join(", ")+" below grade 40. $150 fine","bad");}
     else{G.rep=Math.min(100,G.rep+3);e.result="Passed: reputation +3";toast("Health inspection passed. Reputation +3","good");}}}
 function criticReview(s){const d=Math.max(-10,Math.min(10,Math.round((s-62)*0.3))),stars=Math.max(1,Math.min(5,Math.round(s/20)));G.rep=Math.max(0,Math.min(100,G.rep+d));
   G.event.result=`${"★".repeat(stars)}${"☆".repeat(5-stars)} review: reputation ${d>=0?"+":"−"}${Math.abs(d)}`;toast(`The critic's verdict: ${stars} stars. Reputation ${d>=0?"+":"−"}${Math.abs(d)}`,d>=0?"good":"bad");}
